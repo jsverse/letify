@@ -8,11 +8,8 @@ import {
 import { underline } from './reporters/list-reporter';
 import { reporters } from './reporters';
 import { isCI, loader, verifyStreamName } from './utils';
-import {
-  AstPipeCollector,
-  PropertyNameResolver,
-  TmplPipeCollector,
-} from '@jsverse/utils';
+import { AstPipeCollector, TmplPipeCollector } from '@jsverse/utils';
+import { StreamNameResolver } from './resolver';
 import { fixTemplate } from './fix-template';
 
 export async function analyze({ options, templateFiles, cmd }: CmdConfig) {
@@ -46,7 +43,7 @@ export async function analyze({ options, templateFiles, cmd }: CmdConfig) {
     astVisitor.pipes
       .get('async')
       ?.map((pipe) => {
-        const resolver = new PropertyNameResolver();
+        const resolver = new StreamNameResolver();
         resolver.visit(pipe.node.exp, {});
 
         return {
