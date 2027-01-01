@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { escapeRegExp, toCamelCase, verifyStreamName } from './utils';
 import { AnalysisResult } from './types';
-import { PropertyNameResolver } from '@jsverse/utils';
+import { StreamNameResolver } from './resolver';
 import debug from 'debug';
 
 export async function fixTemplate({
@@ -20,7 +20,19 @@ export async function fixTemplate({
   let updatedTemplate = content;
   const variables: Record<string, string> = {};
   for (const [pipeName, { pipes }] of dupSubs) {
-    const resolver = new PropertyNameResolver({
+    // The replacement below is text based and can't handle the `$any()` wrapper
+    const usesAnyCast = pipes.some(({ node }) => {
+      const resolver = new StreamNameResolver();
+      resolver.visit(node.exp, {});
+
+      return resolver.hasAnyCast;
+    });
+    if (usesAnyCast) {
+      variables[pipeName] = '⚠️ Not created, $any() is not supported';
+      continue;
+    }
+
+    const resolver = new StreamNameResolver({
       // we want the right side of the expression as it's what we will pass to the async pipe
       binaryNavigator: (ast) => ast.right,
     });
